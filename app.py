@@ -5,11 +5,9 @@ import json
 import streamlit as st
 
 from src import config
-from src.validation import (
-    check_feature_alignment,
-    extract_url_features,
-    validate_url,
-)
+from src.explainer import generate_warning
+from src.mock_predictor import predict_url
+from src.validation import validate_url
 
 
 def load_site_content() -> dict:
@@ -63,6 +61,8 @@ def init_session_state(default_page: str) -> None:
         st.session_state["url_input"] = ""
     if "recent_checks" not in st.session_state:
         st.session_state["recent_checks"] = []
+    if "last_result" not in st.session_state:
+        st.session_state["last_result"] = None
 
 
 def set_page(page_name: str) -> None:
@@ -71,6 +71,15 @@ def set_page(page_name: str) -> None:
 
 def set_example_url(url: str) -> None:
     st.session_state["url_input"] = url
+
+
+def _verdict_kind(verdict: str) -> str:
+    lowered = verdict.strip().lower()
+    if lowered == "safe":
+        return "safe"
+    if lowered == "phishing":
+        return "phishing"
+    return "unsure"
 
 
 def render_navigation(app_content: dict) -> None:
@@ -132,6 +141,57 @@ def render_floating_logo() -> None:
     )
 
 
+def render_result_card(result: dict, site: dict) -> None:
+    """Render prediction result card with verdict, warning, confidence, and top 3 features."""
+    check_content = site["check_link"]
+    kind = _verdict_kind(result["verdict"])
+    verdict_display = check_content["verdict_labels"].get(kind, result["verdict"])
+    confidence_pct = f"{round(float(result['confidence']) * 100)}%"
+
+    mock_pill = ""
+    if result.get("is_mock") or config.USE_MOCK_MODEL:
+        mock_pill = f'<span class="pg-mock-badge">{html.escape(site["app"]["mock_badge"])}</span>'
+
+    fallback_note = ""
+    if result.get("used_fallback"):
+        fallback_note = (
+            '<div style="color:var(--muted); font-size:0.82rem; margin-bottom:0.85rem;">'
+            "Using built-in warning (AI explanation unavailable)."
+            "</div>"
+        )
+
+    feature_chips = "".join(
+        f'<div class="pg-feature-chip">{html.escape(str(feat))}</div>'
+        for feat in result.get("top_features", [])[:3]
+    )
+
+    st.html(
+        f"""
+        <div class="pg-card pg-result-card pg-result-card--{kind}">
+          <div class="pg-result-header">
+            <div class="pg-result-badges">
+              <span class="pg-verdict-pill pg-verdict-pill--{kind}">
+                {html.escape(verdict_display)}
+              </span>
+              {mock_pill}
+            </div>
+            <div class="pg-confidence-box">
+              {html.escape(check_content["confidence_label"])}: <strong>{confidence_pct}</strong>
+            </div>
+          </div>
+          <div class="pg-checked-url">{html.escape(result["url"])}</div>
+          <div class="pg-result-section-label">{html.escape(check_content["warning_label"])}</div>
+          <p class="pg-warning-text">{html.escape(result["warning"])}</p>
+          {fallback_note}
+          <div class="pg-result-section-label">{html.escape(check_content["features_label"])}</div>
+          <div class="pg-features-grid">
+            {feature_chips}
+          </div>
+        </div>
+        """
+    )
+
+
 def render_warning_signs_marquee(heading: str, signs: list[dict]) -> None:
     """Render endless scrolling warning sign cards that pause on hover."""
     cards_html = []
@@ -170,10 +230,24 @@ def render_scanner_panel(check_content: dict) -> None:
     if not recent_items:
         recent_body_html = f'<div class="pg-recent-empty">{recent_empty}</div>'
     else:
-        rows = [
-            f'<div class="pg-recent-row"><span>{html.escape(str(item))}</span></div>'
-            for item in recent_items
-        ]
+        rows = []
+        for idx, item in enumerate(recent_items):
+            kind = item["kind"]
+            verdict_text = check_content["verdict_labels"].get(kind, item["verdict"])
+            conf_pct = f"{round(float(item['confidence']) * 100)}%"
+            url_escaped = html.escape(item["url"])
+            delay = 0.06 * idx
+            rows.append(
+                f"""
+                <div class="pg-recent-row" style="animation-delay: {delay:.2f}s;">
+                  <span class="pg-recent-url" title="{url_escaped}">{url_escaped}</span>
+                  <div class="pg-recent-meta">
+                    <span class="pg-recent-conf">{conf_pct}</span>
+                    <span class="pg-recent-badge pg-recent-badge--{kind}">{html.escape(verdict_text)}</span>
+                  </div>
+                </div>
+                """
+            )
         recent_body_html = "".join(rows)
 
     st.html(
@@ -256,23 +330,47 @@ def render_check_link_page(site: dict) -> None:
         if not is_valid:
             st.error(err_msg)
         else:
-            features = extract_url_features(normalized_url)
-            aligned = check_feature_alignment(features)
-            if not aligned:
-                st.error("URL feature columns do not match src/url_features.py.")
-            else:
-                st.html(
-                    f"""
-                    <div class="pg-card pg-result-card pg-result-card--unsure">
-                      <div style="font-weight:700; color:var(--accent); margin-bottom:0.4rem;">
-                        Input validated ({len(features)} URL features checked)
-                      </div>
-                      <div style="color:var(--muted); font-size:0.92rem; word-break:break-all;">
-                        Normalized link: {html.escape(normalized_url)} — prediction runs in Phase 5.
-                      </div>
-                    </div>
-                    """
-                )
+            with st.spinner(check_content["spinner_text"]):
+                try:
+                    prediction = predict_url(normalized_url)
+                    warning, used_fallback = generate_warning(
+                        url=normalized_url,
+                        verdict=prediction["verdict"],
+                        confidence=prediction["confidence"],
+                        top_features=prediction["top_features"],
+                    )
+                    result = {
+                        "url": normalized_url,
+                        "verdict": prediction["verdict"],
+                        "confidence": prediction["confidence"],
+                        "top_features": prediction["top_features"],
+                        "warning": warning,
+                        "used_fallback": used_fallback,
+                        "is_mock": bool(prediction.get("is_mock", config.USE_MOCK_MODEL)),
+                    }
+                    st.session_state["last_result"] = result
+
+                    kind = _verdict_kind(result["verdict"])
+                    history = [
+                        row
+                        for row in st.session_state["recent_checks"]
+                        if row["url"] != normalized_url
+                    ]
+                    history.insert(
+                        0,
+                        {
+                            "url": normalized_url,
+                            "verdict": result["verdict"],
+                            "confidence": result["confidence"],
+                            "kind": kind,
+                        },
+                    )
+                    st.session_state["recent_checks"] = history[: config.RECENT_CHECKS_LIMIT]
+                except Exception as exc:
+                    st.error(f"Could not check this link: {exc}")
+
+    if st.session_state.get("last_result"):
+        render_result_card(st.session_state["last_result"], site)
 
     render_scanner_panel(check_content)
     render_warning_signs_marquee(

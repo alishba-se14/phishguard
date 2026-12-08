@@ -476,16 +476,123 @@ body,
   box-shadow: 0 14px 36px rgba(140, 196, 255, 0.22);
 }
 
-/* Result card (ready for Phase 5) */
+/* Result card sliding up */
 .pg-result-card {
   max-width: var(--search-width);
   margin: 0 auto 2.25rem;
-  animation: pg-fade-up 0.45s ease both;
+  animation: pg-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.pg-result-card--safe { border-color: var(--safe); }
-.pg-result-card--phishing { border-color: var(--phishing); }
-.pg-result-card--unsure { border-color: var(--accent); }
+.pg-result-card--safe {
+  border-color: var(--safe);
+  box-shadow: 0 0 28px rgba(126, 226, 168, 0.14);
+}
+
+.pg-result-card--phishing {
+  border-color: var(--phishing);
+  box-shadow: 0 0 28px rgba(255, 143, 143, 0.14);
+}
+
+.pg-result-card--unsure {
+  border-color: var(--unsure);
+  box-shadow: 0 0 28px rgba(140, 196, 255, 0.14);
+}
+
+.pg-result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.pg-result-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.pg-verdict-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.32rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.pg-verdict-pill--safe {
+  color: var(--safe);
+  background: rgba(126, 226, 168, 0.14);
+  border: 1px solid var(--safe);
+}
+
+.pg-verdict-pill--phishing {
+  color: var(--phishing);
+  background: rgba(255, 143, 143, 0.14);
+  border: 1px solid var(--phishing);
+}
+
+.pg-verdict-pill--unsure {
+  color: var(--unsure);
+  background: rgba(140, 196, 255, 0.14);
+  border: 1px solid var(--unsure);
+}
+
+.pg-confidence-box {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.pg-confidence-box strong {
+  color: var(--text);
+  font-size: 1.05rem;
+}
+
+.pg-checked-url {
+  background: var(--input);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+  word-break: break-all;
+  margin-bottom: 1rem;
+}
+
+.pg-result-section-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 0 0 0.35rem;
+}
+
+.pg-warning-text {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text);
+  margin: 0 0 1.1rem;
+}
+
+.pg-features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.pg-feature-chip {
+  background: var(--input);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text);
+  text-align: center;
+}
 
 /* Scanner panel: 240px radar + Recent checks */
 .pg-scanner-panel {
@@ -617,12 +724,58 @@ body,
   justify-content: space-between;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem 1rem;
+  padding: 0.7rem 1rem;
   margin-bottom: 0.6rem;
   border-radius: 12px;
   background: var(--input);
   border: 1px solid var(--border);
   animation: pg-slide-in-right 0.4s ease both;
+}
+
+.pg-recent-url {
+  color: var(--text);
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.pg-recent-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.pg-recent-conf {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.pg-recent-badge {
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.pg-recent-badge--safe {
+  color: var(--safe);
+  background: rgba(126, 226, 168, 0.14);
+  border: 1px solid rgba(126, 226, 168, 0.55);
+}
+
+.pg-recent-badge--phishing {
+  color: var(--phishing);
+  background: rgba(255, 143, 143, 0.14);
+  border: 1px solid rgba(255, 143, 143, 0.55);
+}
+
+.pg-recent-badge--unsure {
+  color: var(--unsure);
+  background: rgba(140, 196, 255, 0.14);
+  border: 1px solid rgba(140, 196, 255, 0.55);
 }
 
 /* Warning signs endless marquee (28s, pause on hover) */
@@ -1131,6 +1284,7 @@ body,
     margin-bottom: 0.35rem;
   }
 
+  .pg-features-grid,
   .pg-scanner-panel,
   .pg-split-hero,
   .pg-about-hero,
