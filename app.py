@@ -5,6 +5,11 @@ import json
 import streamlit as st
 
 from src import config
+from src.validation import (
+    check_feature_alignment,
+    extract_url_features,
+    validate_url,
+)
 
 
 def load_site_content() -> dict:
@@ -247,11 +252,27 @@ def render_check_link_page(site: dict) -> None:
                 )
 
     if clicked:
-        entered = st.session_state["url_input"].strip()
-        if not entered:
-            st.error("Please enter or paste a link first.")
+        is_valid, normalized_url, err_msg = validate_url(st.session_state["url_input"])
+        if not is_valid:
+            st.error(err_msg)
         else:
-            st.info("Design preview active: link prediction connects in Phase 5.")
+            features = extract_url_features(normalized_url)
+            aligned = check_feature_alignment(features)
+            if not aligned:
+                st.error("URL feature columns do not match src/url_features.py.")
+            else:
+                st.html(
+                    f"""
+                    <div class="pg-card pg-result-card pg-result-card--unsure">
+                      <div style="font-weight:700; color:var(--accent); margin-bottom:0.4rem;">
+                        Input validated ({len(features)} URL features checked)
+                      </div>
+                      <div style="color:var(--muted); font-size:0.92rem; word-break:break-all;">
+                        Normalized link: {html.escape(normalized_url)} — prediction runs in Phase 5.
+                      </div>
+                    </div>
+                    """
+                )
 
     render_scanner_panel(check_content)
     render_warning_signs_marquee(
