@@ -1,0 +1,7 @@
+feature_set,model,cv_precision,cv_recall,cv_f1,train_f1,val_precision,val_recall,val_f1,"val_confusion_[tn,fp,fn,tp]"
+url_only,LogisticRegression,0.9119,0.8428,0.876,0.8755,0.891,0.8449,0.8673,"[848, 76, 114, 621]"
+url_only,DecisionTree,0.9135,0.8617,0.8868,0.8962,0.9046,0.8639,0.8838,"[857, 67, 100, 635]"
+url_only,RandomForest,0.9116,0.8652,0.8878,0.8963,0.9047,0.8653,0.8846,"[857, 67, 99, 636]"
+full_30,LogisticRegression,0.9323,0.9069,0.9194,0.9202,0.9186,0.9061,0.9123,"[865, 59, 69, 666]"
+full_30,DecisionTree,0.9573,0.9466,0.9519,0.9894,0.9658,0.9592,0.9625,"[899, 25, 30, 705]"
+full_30,RandomForest,0.9682,0.958,0.963,0.9895,0.9672,0.9633,0.9652,"[900, 24, 27, 708]"

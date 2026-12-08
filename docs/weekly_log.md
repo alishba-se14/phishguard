@@ -1,0 +1,4 @@
+| Week | Date | Attendees | Tasks done | Problems | Plan for next week |
+
+|11|TBR ( to be written ) |Alishba Mehmood, Nawaira Bashir|Installed Python 3.11, Git and a virtual environment with the required packages on both laptops. Created the GitHub repository, added the teammate and protected the main branch. Created the project folder structure, .gitignore and requirements.txt. Downloaded the UCI Phishing Websites dataset and wrote the data README with the source, citation and CC BY 4.0 licence. Prepared the weekly log template and the evaluation checklist.|A Windows security policy blocked pip and pandas. Fixed by running pip through Python and turning off Smart App Control.|Week 12: exploratory data analysis, train/validation/test split and baseline model. Sketch the app screens and write the URL feature rules.|
+
