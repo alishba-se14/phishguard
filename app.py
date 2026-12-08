@@ -128,13 +128,12 @@ def render_floating_logo() -> None:
         <div class="pg-logo-stage">
           <div class="pg-logo-3d">
             <div class="pg-sphere">
-              <svg class="pg-padlock-svg" width="46" height="46" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M7 10V7.5C7 4.74 9.24 2.5 12 2.5C14.76 2.5 17 4.74 17 7.5V10"
-                      stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-                <rect x="4.5" y="10" width="15" height="11.5" rx="3" fill="#FFFFFF"/>
-                <circle cx="12" cy="15.3" r="1.45" fill="#184388"/>
-                <path d="M12 16.5V18.5" stroke="#184388" stroke-width="1.8" stroke-linecap="round"/>
-              </svg>
+              <div class="pg-padlock" aria-hidden="true">
+                <div class="pg-padlock-shackle"></div>
+                <div class="pg-padlock-body">
+                  <div class="pg-padlock-keyhole"></div>
+                </div>
+              </div>
             </div>
             <div class="pg-ring pg-ring--blue"></div>
             <div class="pg-ring pg-ring--teal"></div>
@@ -482,9 +481,7 @@ def render_how_it_works_page(site: dict) -> None:
                 <div class="pg-scan-beam"></div>
               </div>
               <div class="pg-floating-tick">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M5 12.5L9.5 17L19 7.5" stroke="#7EE2A8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
+                <span class="pg-tick-mark" aria-hidden="true"></span>
               </div>
             </div>
           </div>

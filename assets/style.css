@@ -269,12 +269,57 @@ body,
   }
 }
 
-.pg-padlock-svg {
-  width: 46px;
-  height: 46px;
-  display: block;
+.pg-padlock {
   position: relative;
+  width: 32px;
+  height: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   filter: drop-shadow(0 2px 8px rgba(11, 12, 22, 0.5));
+}
+
+.pg-padlock-shackle {
+  width: 18px;
+  height: 15px;
+  border: 3.5px solid #ffffff;
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  margin-bottom: -1px;
+  box-sizing: border-box;
+}
+
+.pg-padlock-body {
+  width: 30px;
+  height: 24px;
+  background: #ffffff;
+  border-radius: 6px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pg-padlock-keyhole {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #184388;
+  position: relative;
+  top: -2px;
+}
+
+.pg-padlock-keyhole::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  transform: translateX(-50%);
+  width: 3px;
+  height: 6px;
+  border-radius: 0 0 2px 2px;
+  background: #184388;
 }
 
 .pg-ring {
@@ -1021,6 +1066,16 @@ body,
   box-shadow: 0 0 24px rgba(126, 226, 168, 0.45);
   animation: pg-tick-float 3.5s ease-in-out infinite;
   z-index: 5;
+}
+
+.pg-tick-mark {
+  display: block;
+  width: 10px;
+  height: 18px;
+  border: solid var(--safe);
+  border-width: 0 3.5px 3.5px 0;
+  transform: rotate(45deg) translate(-1px, -2px);
+  border-radius: 1px;
 }
 
 @keyframes pg-tick-float {
