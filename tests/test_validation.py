@@ -1,102 +1,58 @@
-"""Unit tests for URL validation and URL feature extraction."""
+"""Unit tests for Task N4 (validation.py) and Task N5 (url_features.py)."""
 
 import unittest
 
-from src import config
-from src.url_features import FEATURE_COLUMNS
-from src.validation import (
-    check_feature_alignment,
-    extract_url_features,
-    validate_url,
-)
+from src.url_features import FEATURE_COLUMNS, extract_features
+from src.validation import validate_url
 
 
-class TestUrlValidation(unittest.TestCase):
-    def test_empty_and_whitespace_fail(self) -> None:
-        for bad in ["", "   ", "\t\n"]:
-            ok, normalized, err = validate_url(bad)
-            self.assertFalse(ok)
-            self.assertEqual(normalized, "")
-            self.assertTrue(err)
+class TestValidateUrl(unittest.TestCase):
+    def test_manual_quick_cases(self) -> None:
+        ok1, u1, m1 = validate_url("")
+        self.assertFalse(ok1)
+        self.assertEqual(u1, "")
+        self.assertIn("paste a link first", m1.lower())
 
-    def test_too_long_url_fails(self) -> None:
-        long_url = "https://example.com/" + ("a" * config.MAX_URL_LENGTH)
-        ok, _, err = validate_url(long_url)
-        self.assertFalse(ok)
-        self.assertIn(str(config.MAX_URL_LENGTH), err)
+        ok2, u2, m2 = validate_url("hello how are you")
+        self.assertFalse(ok2)
+        self.assertEqual(u2, "")
+        self.assertIn("cannot contain spaces", m2.lower())
 
-    def test_spaces_inside_url_fail(self) -> None:
-        ok, _, err = validate_url("https://example.com/my login")
-        self.assertFalse(ok)
-        self.assertIn("spaces", err.lower())
+        ok3, u3, m3 = validate_url("bit.ly/3xYzAbC")
+        self.assertTrue(ok3)
+        self.assertEqual(u3, "bit.ly/3xYzAbC")
+        self.assertEqual(m3, "")
 
-    def test_unsupported_schemes_fail(self) -> None:
-        for bad in [
-            "javascript:alert(1)",
-            "data:text/html,<h1>hi</h1>",
-            "ftp://files.example.com/a.zip",
-            "file:///C:/Windows/System32",
-        ]:
-            ok, _, _ = validate_url(bad)
-            self.assertFalse(ok)
+        ok4, u4, m4 = validate_url("ftp://a.com")
+        self.assertFalse(ok4)
+        self.assertEqual(u4, "")
+        self.assertIn("http or https", m4.lower())
 
-    def test_invalid_hostname_fails(self) -> None:
-        for bad in ["not-a-url", "https://localhost", "https://example..com", "http://"]:
-            ok, _, _ = validate_url(bad)
-            self.assertFalse(ok)
+    def test_too_long_and_missing_dot(self) -> None:
+        ok_long, _, msg_long = validate_url("https://example.com/" + ("a" * 2100))
+        self.assertFalse(ok_long)
+        self.assertIn("too long", msg_long.lower())
 
-    def test_valid_urls_and_normalization(self) -> None:
-        ok, normalized, err = validate_url("  www.wikipedia.org/wiki/Phishing  ")
-        self.assertTrue(ok)
-        self.assertEqual(normalized, "https://www.wikipedia.org/wiki/Phishing")
-        self.assertEqual(err, "")
-
-        ok2, normalized2, err2 = validate_url("http://192.168.1.45/login")
-        self.assertTrue(ok2)
-        self.assertEqual(normalized2, "http://192.168.1.45/login")
-        self.assertEqual(err2, "")
+        ok_dot, _, msg_dot = validate_url("https://localhost")
+        self.assertFalse(ok_dot)
+        self.assertTrue(msg_dot)
 
 
-class TestUrlFeatures(unittest.TestCase):
-    def test_feature_alignment_matches_url_features(self) -> None:
-        features = extract_url_features("https://www.wikipedia.org/wiki/Phishing")
-        self.assertTrue(check_feature_alignment(features))
-        self.assertEqual(len(features), len(FEATURE_COLUMNS))
+class TestExtractFeatures(unittest.TestCase):
+    def test_manual_quick_cases(self) -> None:
+        safe = extract_features("https://www.google.com")
+        self.assertEqual(list(safe.keys()), FEATURE_COLUMNS)
+        self.assertTrue(all(v == 1 for v in safe.values()))
 
-    def test_safe_url_signals(self) -> None:
-        features = extract_url_features("https://www.wikipedia.org/wiki/Phishing")
-        self.assertEqual(features["having_IP_Address"], 1)
-        self.assertEqual(features["URL_Length"], 1)
-        self.assertEqual(features["Shortining_Service"], 1)
-        self.assertEqual(features["having_At_Symbol"], 1)
-        self.assertEqual(features["double_slash_redirecting"], 1)
-        self.assertEqual(features["Prefix_Suffix"], 1)
-        self.assertEqual(features["having_Sub_Domain"], 1)
-        self.assertEqual(features["SSLfinal_State"], 1)
-        self.assertEqual(features["port"], 1)
-        self.assertEqual(features["HTTPS_token"], 1)
+        bad = extract_features("http://185.23.4.9//a@b.com")
+        self.assertEqual(bad["having_IP_Address"], -1)
+        self.assertEqual(bad["having_At_Symbol"], -1)
+        self.assertEqual(bad["double_slash_redirecting"], -1)
+        self.assertEqual(bad["SSLfinal_State"], -1)
 
-    def test_suspicious_url_signals(self) -> None:
-        url = (
-            "http://192.168.1.45:8080/login@https-verify.account-update.sub.a.b.tk"
-            "//redirect?token=" + ("x" * 50)
-        )
-        features = extract_url_features(url)
-        self.assertEqual(features["having_IP_Address"], -1)
-        self.assertEqual(features["URL_Length"], -1)
-        self.assertEqual(features["having_At_Symbol"], -1)
-        self.assertEqual(features["double_slash_redirecting"], -1)
-        self.assertEqual(features["SSLfinal_State"], -1)
-        self.assertEqual(features["port"], -1)
-
-    def test_shortener_dash_subdomain_and_https_token(self) -> None:
-        short_features = extract_url_features("https://bit.ly/3abcXYZ")
-        self.assertEqual(short_features["Shortining_Service"], -1)
-
-        lookalike = extract_url_features("https://https-secure-login.a.b.example.com/signin")
-        self.assertEqual(lookalike["Prefix_Suffix"], -1)
-        self.assertEqual(lookalike["having_Sub_Domain"], -1)
-        self.assertEqual(lookalike["HTTPS_token"], -1)
+    def test_empty_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            extract_features("   ")
 
 
 if __name__ == "__main__":

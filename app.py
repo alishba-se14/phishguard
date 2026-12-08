@@ -2,12 +2,13 @@
 
 import html
 import json
+import time
 import streamlit as st
 
 from src import config
-from src.explainer import generate_warning
-from src.mock_predictor import predict_url
 from src.validation import validate_url
+from src.llm_warning import EXPLAIN, generate_warning
+from src.mock_predict import predict_url  # INTEGRATION: change to from src.predict import predict_url
 
 
 def load_site_content() -> dict:
@@ -73,20 +74,23 @@ def set_example_url(url: str) -> None:
     st.session_state["url_input"] = url
 
 
-def _verdict_kind(verdict: str) -> str:
-    lowered = verdict.strip().lower()
-    if lowered == "safe":
-        return "safe"
-    if lowered == "phishing":
+def _is_mock_active() -> bool:
+    return predict_url.__module__ == "src.mock_predict"
+
+
+def _display_kind(verdict: str, confidence: float) -> str:
+    if confidence < config.LOW_CONFIDENCE:
+        return "unsure"
+    if verdict == "Phishing":
         return "phishing"
-    return "unsure"
+    return "safe"
 
 
 def render_navigation(app_content: dict) -> None:
     """Render top navigation bar with brand left and pill buttons right."""
     nav_items = app_content["nav"]
     mock_html = ""
-    if config.USE_MOCK_MODEL:
+    if _is_mock_active():
         mock_text = html.escape(app_content["mock_badge"])
         mock_html = f'<span class="pg-mock-badge">{mock_text}</span>'
 
@@ -144,26 +148,54 @@ def render_floating_logo() -> None:
 def render_result_card(result: dict, site: dict) -> None:
     """Render prediction result card with verdict, warning, confidence, and top 3 features."""
     check_content = site["check_link"]
-    kind = _verdict_kind(result["verdict"])
-    verdict_display = check_content["verdict_labels"].get(kind, result["verdict"])
-    confidence_pct = f"{round(float(result['confidence']) * 100)}%"
+    kind = _display_kind(result["verdict"], result["confidence"])
 
+    if kind == "unsure":
+        verdict_display = check_content["verdict_labels"]["unsure"]
+        banner_note = (
+            "PhishGuard is not sure about this link. Treat it as risky and check with the sender another way."
+        )
+    elif kind == "phishing":
+        verdict_display = f"Likely PHISHING ({result['confidence']:.0%} confident)"
+        banner_note = ""
+    else:
+        verdict_display = f"Looks SAFE ({result['confidence']:.0%} confident)"
+        banner_note = ""
+
+    confidence_pct = f"{round(float(result['confidence']) * 100)}%"
     mock_pill = ""
-    if result.get("is_mock") or config.USE_MOCK_MODEL:
+    if _is_mock_active():
         mock_pill = f'<span class="pg-mock-badge">{html.escape(site["app"]["mock_badge"])}</span>'
 
     fallback_note = ""
-    if result.get("used_fallback"):
+    if result.get("warning_source") == "fallback":
         fallback_note = (
             '<div style="color:var(--muted); font-size:0.82rem; margin-bottom:0.85rem;">'
-            "Using built-in warning (AI explanation unavailable)."
+            "Warning generated from a built-in template."
             "</div>"
         )
 
-    feature_chips = "".join(
-        f'<div class="pg-feature-chip">{html.escape(str(feat))}</div>'
-        for feat in result.get("top_features", [])[:3]
-    )
+    banner_html = ""
+    if banner_note:
+        banner_html = (
+            f'<div style="color:var(--accent); font-size:0.92rem; margin-bottom:0.85rem;">'
+            f"{html.escape(banner_note)}</div>"
+        )
+
+    feature_chips = []
+    for feat in result.get("top_features", [])[:3]:
+        name = str(feat["name"])
+        val = int(feat["value"])
+        status = "Suspicious" if val != 1 else "Normal"
+        reason = EXPLAIN.get(name, name)
+        feature_chips.append(
+            f"""
+            <div class="pg-feature-chip">
+              <div style="font-weight:700; margin-bottom:0.2rem;">{html.escape(name)} ({status})</div>
+              <div style="font-size:0.8rem; color:var(--muted);">{html.escape(reason)}</div>
+            </div>
+            """
+        )
 
     st.html(
         f"""
@@ -177,19 +209,25 @@ def render_result_card(result: dict, site: dict) -> None:
             </div>
             <div class="pg-confidence-box">
               {html.escape(check_content["confidence_label"])}: <strong>{confidence_pct}</strong>
+              &middot; Checked in {result["elapsed"]:.1f} s
             </div>
           </div>
+          {banner_html}
           <div class="pg-checked-url">{html.escape(result["url"])}</div>
           <div class="pg-result-section-label">{html.escape(check_content["warning_label"])}</div>
           <p class="pg-warning-text">{html.escape(result["warning"])}</p>
           {fallback_note}
           <div class="pg-result-section-label">{html.escape(check_content["features_label"])}</div>
           <div class="pg-features-grid">
-            {feature_chips}
+            {''.join(feature_chips)}
           </div>
         </div>
         """
     )
+
+    with st.expander("Technical details"):
+        st.json(result["features"])
+        st.caption(f"Checked in {result['elapsed']:.1f} s")
 
 
 def render_warning_signs_marquee(heading: str, signs: list[dict]) -> None:
@@ -325,49 +363,59 @@ def render_check_link_page(site: dict) -> None:
                     args=(ex["url"],),
                 )
 
+    st.html(
+        '<p style="text-align:center; color:var(--muted); font-size:0.85rem; margin:-1.25rem auto 1.75rem;">'
+        "Results can be wrong. Do not use PhishGuard for financial or legal decisions."
+        "</p>"
+    )
+
     if clicked:
-        is_valid, normalized_url, err_msg = validate_url(st.session_state["url_input"])
-        if not is_valid:
+        ok, cleaned_url, err_msg = validate_url(st.session_state["url_input"])
+        if not ok:
             st.error(err_msg)
         else:
+            t0 = time.perf_counter()
             with st.spinner(check_content["spinner_text"]):
-                try:
-                    prediction = predict_url(normalized_url)
-                    warning, used_fallback = generate_warning(
-                        url=normalized_url,
-                        verdict=prediction["verdict"],
-                        confidence=prediction["confidence"],
-                        top_features=prediction["top_features"],
+                prediction = predict_url(cleaned_url)
+                if not prediction["ok"]:
+                    st.error(prediction["error"])
+                else:
+                    warn = generate_warning(
+                        cleaned_url,
+                        prediction["verdict"],
+                        prediction["confidence"],
+                        prediction["top_features"],
                     )
+                    elapsed = time.perf_counter() - t0
                     result = {
-                        "url": normalized_url,
+                        "url": prediction["url"],
                         "verdict": prediction["verdict"],
                         "confidence": prediction["confidence"],
+                        "phishing_probability": prediction["phishing_probability"],
+                        "features": prediction["features"],
                         "top_features": prediction["top_features"],
-                        "warning": warning,
-                        "used_fallback": used_fallback,
-                        "is_mock": bool(prediction.get("is_mock", config.USE_MOCK_MODEL)),
+                        "warning": warn["text"],
+                        "warning_source": warn["source"],
+                        "elapsed": elapsed,
                     }
                     st.session_state["last_result"] = result
 
-                    kind = _verdict_kind(result["verdict"])
+                    kind = _display_kind(result["verdict"], result["confidence"])
                     history = [
                         row
                         for row in st.session_state["recent_checks"]
-                        if row["url"] != normalized_url
+                        if row["url"] != result["url"]
                     ]
                     history.insert(
                         0,
                         {
-                            "url": normalized_url,
+                            "url": result["url"],
                             "verdict": result["verdict"],
                             "confidence": result["confidence"],
                             "kind": kind,
                         },
                     )
                     st.session_state["recent_checks"] = history[: config.RECENT_CHECKS_LIMIT]
-                except Exception as exc:
-                    st.error(f"Could not check this link: {exc}")
 
     if st.session_state.get("last_result"):
         render_result_card(st.session_state["last_result"], site)

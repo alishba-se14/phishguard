@@ -8,7 +8,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 CONTENT_PATH = BASE_DIR / "content" / "site.json"
 STYLE_PATH = BASE_DIR / "assets" / "style.css"
 MODELS_DIR = BASE_DIR / "models"
-MODEL_PATH = MODELS_DIR / "phishguard_model.joblib"
+MODEL_PATH = MODELS_DIR / "phishguard_rf.pkl"
 DATA_DIR = BASE_DIR / "data"
 REPORTS_DIR = BASE_DIR / "reports"
 SECRETS_PATH = BASE_DIR / ".streamlit" / "secrets.toml"
@@ -36,10 +36,10 @@ COLORS = {
 USE_MOCK_MODEL = True
 GEMINI_MODEL = "gemini-2.5-flash"
 
-# Confidence thresholds (probability of phishing)
-PHISHING_THRESHOLD = 0.65
-SAFE_THRESHOLD = 0.35
+# Confidence thresholds
+PHISHING_THRESHOLD = 0.50
+LOW_CONFIDENCE = 0.60
 
 # Input validation and UI limits
-MAX_URL_LENGTH = 2048
+MAX_URL_LENGTH = 2000
 RECENT_CHECKS_LIMIT = 5
