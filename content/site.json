@@ -1,0 +1,127 @@
+{
+  "app": {
+    "name": "PhishGuard",
+    "tagline": "Phishing link checker",
+    "mock_badge": "Mock mode",
+    "nav": [
+      "Check link",
+      "How it works",
+      "About"
+    ]
+  },
+  "check_link": {
+    "label": "Phishing link checker",
+    "heading": "Check a link before you click",
+    "subtitle": "Paste a web address to get a verdict and a plain warning.",
+    "input_placeholder": "https://example.com/login",
+    "button_label": "Check link",
+    "spinner_text": "Checking link...",
+    "examples_label": "Try an example:",
+    "examples": [
+      {
+        "label": "Safe link",
+        "kind": "safe",
+        "url": "https://www.wikipedia.org/wiki/Phishing"
+      },
+      {
+        "label": "Suspicious link",
+        "kind": "phishing",
+        "url": "http://192.168.1.45/login@verify-account-update.tk/signin?session=confirm-user-details"
+      }
+    ],
+    "verdict_labels": {
+      "safe": "Safe",
+      "phishing": "Phishing",
+      "unsure": "Not sure"
+    },
+    "confidence_label": "Confidence",
+    "features_label": "Top 3 features",
+    "warning_label": "Warning",
+    "recent_heading": "Recent checks",
+    "recent_empty": "No links checked yet",
+    "warning_signs_heading": "Warning signs to look for",
+    "warning_signs": [
+      {
+        "title": "IP address as host",
+        "description": "Legitimate websites rarely ask you to sign in using raw numbers like 192.168.1.45 instead of a domain name."
+      },
+      {
+        "title": "@ symbol",
+        "description": "Browsers ignore everything before an @ sign in a web address, which attackers use to hide the real destination."
+      },
+      {
+        "title": "Very long link",
+        "description": "Extra-long addresses often bury fake domain names or confusing parameters to disguise where the link goes."
+      },
+      {
+        "title": "Dash in domain",
+        "description": "Lookalike sites often add hyphens to mimic trusted brands, such as secure-login-update instead of the official domain."
+      },
+      {
+        "title": "Many subdomains",
+        "description": "Multiple dots before the main domain can make a risky address look like a familiar brand name at first glance."
+      },
+      {
+        "title": "Link shortener",
+        "description": "Shortened links hide the true destination until you click, making it harder to verify where you are going."
+      }
+    ]
+  },
+  "how_it_works": {
+    "heading": "How it works",
+    "intro": "PhishGuard studies the text of a link without opening the website. It then tells you what it found in simple words.",
+    "steps": [
+      {
+        "number": "1",
+        "title": "Paste a link",
+        "description": "Enter or paste any suspicious web address into the checker without visiting the page."
+      },
+      {
+        "number": "2",
+        "title": "Scan the details",
+        "description": "PhishGuard extracts structural clues from the link text, such as host format, length, and special characters."
+      },
+      {
+        "number": "3",
+        "title": "Predict",
+        "description": "Our trained machine learning model weighs those signals to score whether the link looks safe, risky, or uncertain."
+      },
+      {
+        "number": "4",
+        "title": "Explain",
+        "description": "You receive a clear verdict, confidence score, top signals, and a plain-language warning."
+      }
+    ]
+  },
+  "about": {
+    "heading": "About PhishGuard",
+    "description": "PhishGuard is a phishing detection web app that inspects the structure of a link and explains possible risks in plain language.",
+    "cards": [
+      {
+        "title": "Our goal",
+        "description": "Give anyone a fast, readable second opinion on suspicious links without exposing them to unsafe websites."
+      },
+      {
+        "title": "Our data",
+        "description": "Trained on labelled legitimate and phishing web addresses using structural URL features rather than page content."
+      },
+      {
+        "title": "Keep in mind",
+        "description": "No automated checker is 100% certain. Always double-check the sender and avoid entering passwords on unfamiliar pages."
+      }
+    ],
+    "team_heading": "Team",
+    "team": [
+      {
+        "initials": "AM",
+        "name": "Alishba Mehmood",
+        "role": "Data and model"
+      },
+      {
+        "initials": "NB",
+        "name": "Nawaira Bashir",
+        "role": "App and testing"
+      }
+    ]
+  }
+}
