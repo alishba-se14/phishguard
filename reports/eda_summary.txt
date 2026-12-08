@@ -1,0 +1,74 @@
+All data: 11055 rows, 31 columns
+Missing values: 0
+Duplicate rows: 5206
+Class share in all data (Result: -1 phishing, 1 legitimate):
+Result
+ 1    0.557
+-1    0.443
+
+Training rows only. Share of phishing for each value of each URL-only column:
+
+having_IP_Address
+having_IP_Address
+-1    0.508
+ 1    0.408
+
+URL_Length
+URL_Length
+-1    0.457
+ 0    0.609
+ 1    0.367
+
+Shortining_Service
+Shortining_Service
+-1    0.361
+ 1    0.456
+
+having_At_Symbol
+having_At_Symbol
+-1    0.505
+ 1    0.432
+
+double_slash_redirecting
+double_slash_redirecting
+-1    0.393
+ 1    0.451
+
+Prefix_Suffix
+Prefix_Suffix
+-1    0.51
+ 1    0.00
+
+having_Sub_Domain
+having_Sub_Domain
+-1    0.545
+ 0    0.623
+ 1    0.201
+
+SSLfinal_State
+SSLfinal_State
+-1    0.864
+ 0    0.982
+ 1    0.112
+
+port
+port
+-1    0.483
+ 1    0.437
+
+HTTPS_token
+HTTPS_token
+-1    0.397
+ 1    0.452
+
+Correlation of each URL-only column with phishing (training rows):
+having_IP_Address          -0.095
+URL_Length                 -0.066
+Shortining_Service          0.065
+having_At_Symbol           -0.054
+double_slash_redirecting    0.039
+Prefix_Suffix              -0.345
+having_Sub_Domain          -0.297
+SSLfinal_State             -0.718
+port                       -0.032
+HTTPS_token                 0.041
