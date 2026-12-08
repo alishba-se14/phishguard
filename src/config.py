@@ -33,7 +33,7 @@ COLORS = {
 }
 
 # Model and LLM settings
-USE_MOCK_MODEL = True
+USE_MOCK_MODEL = False
 GEMINI_MODEL = "gemini-2.5-flash"
 
 # Confidence thresholds

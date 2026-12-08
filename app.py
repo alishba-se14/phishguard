@@ -8,7 +8,7 @@ import streamlit as st
 from src import config
 from src.validation import validate_url
 from src.llm_warning import EXPLAIN, generate_warning
-from src.mock_predict import predict_url  # INTEGRATION: change to from src.predict import predict_url
+from src.predict import predict_url
 
 
 def load_site_content() -> dict:
