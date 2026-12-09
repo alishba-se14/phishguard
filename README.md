@@ -2,32 +2,22 @@
 
 Paste a suspicious link and get a **Phishing/Safe** verdict with a short, plain-English reason before you click.
 
-**Live app:** <add link here>
+**Live app:** <add-your-streamlit-cloud-url>
 
 ## Features
-- Phishing/Safe prediction with a confidence score
-- Two-sentence warning that explains why
+- Phishing/Safe prediction with a confidence score and top 3 link signals
+- Two-sentence plain-English warning (with a built-in fallback if AI is unavailable)
 - Never opens or fetches your link
-- Clear messages for bad input, and a fallback warning if the AI is down
+- Clear validation messages for invalid input and recent checks history
 
 ## Tech
-Python, scikit-learn (Random Forest), Streamlit, Google Gemini
+Python 3.11, scikit-learn (Random Forest), Streamlit, Google Gemini (`google-genai`)
 
 ## Run locally
 ```powershell
-git clone https://github.com/<username>/phishguard.git
+git clone https://github.com/alishba-se14/phishguard.git
 cd phishguard
-py -m venv .venv
+py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 streamlit run app.py
-```
-Add your key in `.streamlit/secrets.toml`: `GEMINI_API_KEY = "your-key"`
-
-## Dataset
-UCI Phishing Websites (Mohammad & McCluskey, 2012), CC BY 4.0.
-
-## Team
-Alishba Mehmood, Nawaira Bashir. CS-451 AI, IIU Islamabad.
-
-> Results can be wrong. Do not use for financial or legal decisions.

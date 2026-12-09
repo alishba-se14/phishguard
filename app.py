@@ -8,7 +8,20 @@ import streamlit as st
 from src import config
 from src.validation import validate_url
 from src.llm_warning import EXPLAIN, generate_warning
-from src.mock_predict import predict_url  # INTEGRATION: change to from src.predict import predict_url
+from src.predict import predict_url
+
+SAFE_EXPLAIN = {
+    "having_IP_Address": "uses a regular website name instead of a raw IP address",
+    "URL_Length": "the link length looks normal",
+    "Shortining_Service": "uses a full link rather than a URL shortener",
+    "having_At_Symbol": "no '@' redirect symbol found",
+    "double_slash_redirecting": "no unexpected '//' redirect found",
+    "Prefix_Suffix": "no suspicious dash in the main domain name",
+    "having_Sub_Domain": "normal number of domain parts",
+    "SSLfinal_State": "uses a secure https connection",
+    "port": "uses a standard web port",
+    "HTTPS_token": "does not misuse 'https' inside the domain name",
+}
 
 
 def load_site_content() -> dict:
@@ -128,13 +141,12 @@ def render_floating_logo() -> None:
         <div class="pg-logo-stage">
           <div class="pg-logo-3d">
             <div class="pg-sphere">
-              <svg class="pg-padlock-svg" width="46" height="46" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M7 10V7.5C7 4.74 9.24 2.5 12 2.5C14.76 2.5 17 4.74 17 7.5V10"
-                      stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-                <rect x="4.5" y="10" width="15" height="11.5" rx="3" fill="#FFFFFF"/>
-                <circle cx="12" cy="15.3" r="1.45" fill="#184388"/>
-                <path d="M12 16.5V18.5" stroke="#184388" stroke-width="1.8" stroke-linecap="round"/>
-              </svg>
+              <div class="pg-padlock" aria-hidden="true">
+                <div class="pg-padlock-shackle"></div>
+                <div class="pg-padlock-body">
+                  <div class="pg-padlock-keyhole"></div>
+                </div>
+              </div>
             </div>
             <div class="pg-ring pg-ring--blue"></div>
             <div class="pg-ring pg-ring--teal"></div>
@@ -186,8 +198,12 @@ def render_result_card(result: dict, site: dict) -> None:
     for feat in result.get("top_features", [])[:3]:
         name = str(feat["name"])
         val = int(feat["value"])
-        status = "Suspicious" if val != 1 else "Normal"
-        reason = EXPLAIN.get(name, name)
+        if val != 1:
+            status = "Suspicious"
+            reason = EXPLAIN.get(name, name)
+        else:
+            status = "Normal"
+            reason = SAFE_EXPLAIN.get(name, "No suspicious sign found")
         feature_chips.append(
             f"""
             <div class="pg-feature-chip">
@@ -482,9 +498,7 @@ def render_how_it_works_page(site: dict) -> None:
                 <div class="pg-scan-beam"></div>
               </div>
               <div class="pg-floating-tick">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M5 12.5L9.5 17L19 7.5" stroke="#7EE2A8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
+                <span class="pg-tick-mark" aria-hidden="true"></span>
               </div>
             </div>
           </div>
