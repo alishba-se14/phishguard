@@ -23,7 +23,7 @@ body,
 }
 
 .stApp p,
-.stApp span,
+.stApp span:not([data-testid="stIconMaterial"]):not(.material-symbols-rounded),
 .stApp label,
 .stApp div,
 .stApp h1,
@@ -32,6 +32,11 @@ body,
 .stApp input,
 .stApp button {
   font-family: var(--font-family), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
+
+.stApp [data-testid="stIconMaterial"],
+.stApp .material-symbols-rounded {
+  font-family: "Material Symbols Rounded" !important;
 }
 
 [data-testid="stMainBlockContainer"],
@@ -524,8 +529,20 @@ body,
 /* Result card sliding up */
 .pg-result-card {
   max-width: var(--search-width);
-  margin: 0 auto 2.25rem;
+  margin: 0 auto 1.25rem;
   animation: pg-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-testid="stExpander"] {
+  max-width: var(--search-width) !important;
+  margin: 0 auto 2.25rem !important;
+  background-color: var(--card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 14px !important;
+}
+
+[data-testid="stExpander"] summary {
+  color: var(--text) !important;
 }
 
 .pg-result-card--safe {

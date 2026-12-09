@@ -10,6 +10,19 @@ from src.validation import validate_url
 from src.llm_warning import EXPLAIN, generate_warning
 from src.predict import predict_url
 
+SAFE_EXPLAIN = {
+    "having_IP_Address": "uses a regular website name instead of a raw IP address",
+    "URL_Length": "the link length looks normal",
+    "Shortining_Service": "uses a full link rather than a URL shortener",
+    "having_At_Symbol": "no '@' redirect symbol found",
+    "double_slash_redirecting": "no unexpected '//' redirect found",
+    "Prefix_Suffix": "no suspicious dash in the main domain name",
+    "having_Sub_Domain": "normal number of domain parts",
+    "SSLfinal_State": "uses a secure https connection",
+    "port": "uses a standard web port",
+    "HTTPS_token": "does not misuse 'https' inside the domain name",
+}
+
 
 def load_site_content() -> dict:
     """Load all UI copy, team info, warning signs, and examples from JSON."""
@@ -185,8 +198,12 @@ def render_result_card(result: dict, site: dict) -> None:
     for feat in result.get("top_features", [])[:3]:
         name = str(feat["name"])
         val = int(feat["value"])
-        status = "Suspicious" if val != 1 else "Normal"
-        reason = EXPLAIN.get(name, name)
+        if val != 1:
+            status = "Suspicious"
+            reason = EXPLAIN.get(name, name)
+        else:
+            status = "Normal"
+            reason = SAFE_EXPLAIN.get(name, "No suspicious sign found")
         feature_chips.append(
             f"""
             <div class="pg-feature-chip">
