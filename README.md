@@ -10,6 +10,14 @@ Paste a suspicious link and get a **Phishing/Safe** verdict with a short, plain-
 - Never opens or fetches your link
 - Clear validation messages for invalid input and recent checks history
 
+# PhishGuard
+
+A phishing URL detection application that uses a trained Random Forest model and Google Gemini to provide understandable security warnings.
+
+## Live Application
+
+Try PhishGuard here: https://phishguard-hlcp2khefgz3dqdpw647qd.streamlit.app/
+
 ## Tech
 Python 3.11, scikit-learn (Random Forest), Streamlit, Google Gemini (`google-genai`)
 
