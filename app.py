@@ -4,6 +4,7 @@
 import html
 import json
 import time
+
 import streamlit as st
 
 from src import config
@@ -28,7 +29,9 @@ SAFE_EXPLAIN = {
 
 def load_site_content() -> dict:
     """Load all UI copy, team info, warning signs, and examples."""
-    return json.loads(config.CONTENT_PATH.read_text(encoding="utf-8"))
+    return json.loads(
+        config.CONTENT_PATH.read_text(encoding="utf-8")
+    )
 
 
 def build_theme_variables() -> str:
@@ -103,14 +106,29 @@ def _is_mock_active() -> bool:
 
 
 def _display_kind(verdict: str, confidence: float) -> str:
+    """Determine the verdict that should be displayed to the user."""
 
-    if confidence < config.LOW_CONFIDENCE:
+    if float(confidence) < config.LOW_CONFIDENCE:
         return "unsure"
 
     if verdict == "Phishing":
         return "phishing"
 
     return "safe"
+
+
+def _warning_verdict(verdict: str, confidence: float) -> str:
+    """Make the warning generator use the displayed verdict."""
+
+    kind = _display_kind(verdict, confidence)
+
+    if kind == "unsure":
+        return "Not sure"
+
+    if kind == "phishing":
+        return "Phishing"
+
+    return "Safe"
 
 
 def render_navigation(app_content: dict) -> None:
@@ -188,7 +206,7 @@ def render_floating_logo() -> None:
 
 
 def render_result_card(result: dict, site: dict) -> None:
-    """Render prediction results and Gemini diagnostics."""
+    """Render prediction results and warning details."""
 
     check_content = site["check_link"]
 
@@ -260,8 +278,12 @@ def render_result_card(result: dict, site: dict) -> None:
 
     for feat in result.get("top_features", [])[:3]:
 
-        name = str(feat["name"])
-        val = int(feat["value"])
+        name = str(feat.get("name", "Unknown feature"))
+
+        try:
+            val = int(feat.get("value", 1))
+        except (TypeError, ValueError):
+            val = 1
 
         if val != 1:
 
@@ -271,7 +293,6 @@ def render_result_card(result: dict, site: dict) -> None:
         else:
 
             status = "Normal"
-
             reason = SAFE_EXPLAIN.get(
                 name,
                 "No suspicious sign found"
@@ -345,7 +366,6 @@ def render_result_card(result: dict, site: dict) -> None:
         """
     )
 
-    # Improved technical details section
     with st.expander("Technical details"):
 
         warning_source = result.get(
@@ -370,7 +390,6 @@ def render_result_card(result: dict, site: dict) -> None:
             if warning_error:
 
                 st.error("Gemini diagnostic error:")
-
                 st.code(str(warning_error))
 
             else:
@@ -392,11 +411,9 @@ def render_result_card(result: dict, site: dict) -> None:
             )
 
         st.write("**URL features:**")
-
         st.json(result.get("features", {}))
 
         st.write("**Top three features:**")
-
         st.json(result.get("top_features", []))
 
         st.caption(
@@ -625,10 +642,7 @@ def render_check_link_page(site: dict) -> None:
                 f'{html.escape(check_content["examples_label"])}</div>'
             )
 
-        for col, ex in zip(
-            [safe_col, bad_col],
-            examples
-        ):
+        for col, ex in zip([safe_col, bad_col], examples):
 
             pill_key = f"ex_{ex['kind']}"
 
@@ -674,9 +688,15 @@ def render_check_link_page(site: dict) -> None:
 
                 else:
 
+                    # Ensure the warning matches the displayed verdict.
+                    warning_verdict = _warning_verdict(
+                        prediction["verdict"],
+                        prediction["confidence"],
+                    )
+
                     warn = generate_warning(
                         cleaned_url,
-                        prediction["verdict"],
+                        warning_verdict,
                         prediction["confidence"],
                         prediction["top_features"],
                         use_cache=False,
@@ -714,7 +734,11 @@ def render_check_link_page(site: dict) -> None:
                         0,
                         {
                             "url": result["url"],
-                            "verdict": result["verdict"],
+                            "verdict": (
+                                "Not sure"
+                                if kind == "unsure"
+                                else result["verdict"]
+                            ),
                             "confidence": result["confidence"],
                             "kind": kind,
                         },
