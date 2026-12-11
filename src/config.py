@@ -34,7 +34,7 @@ COLORS = {
 
 # Model and LLM settings
 USE_MOCK_MODEL = False
-GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 # Confidence thresholds
 PHISHING_THRESHOLD = 0.50
