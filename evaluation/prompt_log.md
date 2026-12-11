@@ -32,3 +32,23 @@ We are testing whether Gemini gives correct and understandable warnings about su
 - Consistent results: 18 / 20
 - Average response time: 3.58 seconds
 - Errors or fallback messages: 1 fallback message (among 40 generations)
+## Gemini Usage and Free-Tier Evaluation
+
+- Configured Gemini model: Gemini 3.5 Flash Lite
+- Pricing tier: Free tier
+- Requests per minute limit: 15
+- Peak requests per minute: 8
+- Tokens per minute limit: 250,000
+- Peak tokens per minute: 248,440
+- Requests per day limit: 500
+- Peak requests per day: 44
+- Total warning generations tested: 40
+- Gemini responses: 39
+- Fallback responses: 1
+- First-run average response time: 3.58 seconds
+- Slowest first-run response: 45 seconds
+- First-run tests under 5 seconds: 19/20
+
+One fallback response occurred during the second run of test case 16. Its exact cause was not recorded.
+
+The application was tested using Gemini's free tier. Usage limits are subject to change.
